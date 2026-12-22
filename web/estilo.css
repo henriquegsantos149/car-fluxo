@@ -435,6 +435,30 @@ details.temas ul { margin: 6px 0; padding-left: 18px; }
 .base-ctrl { display: flex; overflow: hidden; }
 .base-ctrl button { width: auto !important; padding: 0 10px !important; font: 600 11.5px var(--fonte) !important; color: var(--ap-preto); }
 .base-ctrl button + button { border-top: 0 !important; border-left: 1px solid #ddd !important; }
+.base-ctrl button[hidden] { display: none; }
+.leg-imagem {
+  position: absolute; top: 12px; left: 12px; z-index: 2; max-width: min(330px, calc(100% - 370px)); padding: 9px 13px;
+  background: var(--painel); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--forma-p);
+  box-shadow: var(--sombra); font-size: 12px; line-height: 1.4;
+}
+.leg-imagem p { margin: 0 0 6px; }
+.leg-imagem .check { margin: 0; font-size: 12px; }
+/* Mapa estreito: o quadro fica só com o título, para não cobrir os botões de fundo. */
+.mapa-wrap { container-type: inline-size; }
+@container (max-width: 640px) {
+  .leg-detalhe { display: none; }
+  .leg-imagem { max-width: calc(100% - 150px); padding: 7px 10px; }
+  .leg-imagem p { margin-bottom: 3px; }
+}
+.sats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sat { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; padding: 0 0 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden;
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--forma-p); }
+.sat:hover, .sat:focus-visible { border-color: var(--ap-azul); }
+.sat svg { display: block; width: 100%; height: auto; }
+.sat strong, .sat span { display: block; padding: 0 10px; font-size: 12px; }
+.sat strong { padding-top: 7px; }
+.sat span { color: var(--suave); font-size: 11px; line-height: 1.35; }
+.sat-vazio { font-size: 12px; color: var(--suave); }
 .base-ctrl button.ativo { background: var(--ap-preto) !important; color: var(--ap-claro); }
 
 [data-tema="escuro"] .maplibregl-ctrl-group { background: #0A0F0F; box-shadow: 0 0 0 1px var(--linha-forte); }

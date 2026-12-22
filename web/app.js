@@ -34,6 +34,7 @@ const TIPO_CAMPO = {
 const estado = {
   id: null, dados: null, geojson: null, metodo: "codigo", modo: null, vertices: [], timer: null,
   visiveis: {}, camadasMapa: {}, filtroPend: "abertas", abaAtiva: "resumo",
+  fundo: "sat", falsaCor: false,
   legendaAberta: !matchMedia("(max-width: 900px)").matches, // no celular o mapa é pequeno: começa recolhida
 };
 
@@ -74,15 +75,12 @@ class ControleBase {
   onAdd(m) {
     this.el = document.createElement("div");
     this.el.className = "maplibregl-ctrl maplibregl-ctrl-group base-ctrl";
-    this.el.innerHTML = '<button type="button" data-b="sat" class="ativo">Satélite</button><button type="button" data-b="osm">Mapa</button>';
+    this.el.innerHTML = `<button type="button" data-b="sat" class="ativo">Satélite</button><button type="button" data-b="osm">Mapa</button>
+      <button type="button" data-b="marco" hidden>2008</button><button type="button" data-b="atual" hidden>Landsat atual</button>`;
     this.el.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      const sat = b.dataset.b === "sat";
-      m.setLayoutProperty("sat", "visibility", sat ? "visible" : "none");
-      m.setLayoutProperty("rot", "visibility", sat ? "visible" : "none");
-      m.setLayoutProperty("osm", "visibility", sat ? "none" : "visible");
-      $$("button", this.el).forEach((x) => x.classList.toggle("ativo", x === b));
+      mudarFundo(b.dataset.b);
     });
     return this.el;
   }
@@ -203,6 +201,79 @@ function visivelPadrao(c) {
   return !OCULTAS_PADRAO.has(c.id);
 }
 
+/* Fundo do mapa: satélite recente, mapa de ruas ou as imagens Landsat do processo (2008 e atual). */
+function urlImagem(chave) {
+  const arq = estado.dados.imagens[chave].arquivos[estado.falsaCor ? "falsa" : "natural"];
+  return `${API}/processos/${encodeURIComponent(estado.id)}/arquivos/imagens/${arq}?v=${encodeURIComponent(estado.dados.gerado_em || "")}`;
+}
+
+async function mudarFundo(b) {
+  await mapaPronto;
+  const imgs = estado.dados?.imagens || {};
+  if (["marco", "atual"].includes(b) && !imgs[b]) b = "sat";
+  estado.fundo = b;
+  const landsat = b === "marco" || b === "atual";
+  const ver = (id, v) => mapa.setLayoutProperty(id, "visibility", v ? "visible" : "none");
+  ver("sat", b === "sat"); ver("rot", b === "sat"); ver("osm", b === "osm");
+  if (mapa.getLayer("landsat")) mapa.removeLayer("landsat");
+  if (mapa.getSource("landsat")) mapa.removeSource("landsat");
+  if (landsat) {
+    mapa.addSource("landsat", { type: "image", url: urlImagem(b), coordinates: imgs.cantos });
+    mapa.addLayer({ id: "landsat", type: "raster", source: "landsat", paint: { "raster-resampling": "nearest", "raster-fade-duration": 0 } }, "desenho-f");
+  }
+  // Sobre o Landsat as camadas ficam só no contorno: o preenchimento esconderia a cor do terreno.
+  for (const c of estado.dados?.camadas || []) {
+    const id = `cf-f-${c.id}`;
+    if (c.id !== "area_imovel" && mapa.getLayer(id)) mapa.setPaintProperty(id, "fill-opacity", landsat ? 0 : opacidade(c));
+  }
+  $$(".base-ctrl button").forEach((x) => {
+    x.classList.toggle("ativo", x.dataset.b === b);
+    if (["marco", "atual"].includes(x.dataset.b)) x.hidden = !imgs[x.dataset.b];
+  });
+  const cx = $("#legImagem");
+  cx.hidden = !landsat;
+  if (landsat) {
+    cx.innerHTML = `<p><strong>${b === "marco" ? "Marco de 22/07/2008" : "Situação atual"}</strong><span class="leg-detalhe"> · pixel de 30 m<br>${esc(imgs[b].descricao || "")}</span></p>
+      <label class="check"><input type="checkbox" id="chkFalsa" ${estado.falsaCor ? "checked" : ""}> <span>Falsa cor<span class="leg-detalhe"> (vegetação densa em verde, solo e pasto seco em rosa)</span></span></label>`;
+    $("#chkFalsa").onchange = (e) => { estado.falsaCor = e.target.checked; mudarFundo(b); renderImagens(); };
+  }
+}
+
+function contornoImovel(cantos) {
+  const y = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (180 / Math.PI);
+  const [x0, n] = cantos[0], [x1, s] = cantos[2];
+  const larg = x1 - x0, alt = y(n) - y(s), h = (alt / larg) * 1000;
+  const f = estado.geojson?.features.find((q) => q.properties.camada === "area_imovel");
+  const polis = !f ? [] : f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+  const d = polis.flat().map((a) => `M${a.map(([lx, ly]) => `${(((lx - x0) / larg) * 1000).toFixed(1)},${(((y(n) - y(ly)) / larg) * 1000).toFixed(1)}`).join(" L")} Z`).join(" ");
+  return { h, d };
+}
+
+function blocoImagens() {
+  const imgs = estado.dados.imagens;
+  if (!imgs) return "";
+  const { h, d } = contornoImovel(imgs.cantos);
+  const fig = (k, t) => !imgs[k]
+    ? `<div class="sat-vazio">${t}: sem imagem aproveitável.</div>`
+    : `<button type="button" class="sat" data-fundo="${k}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" aria-hidden="true">
+        <image href="${esc(urlImagem(k))}" width="1000" height="${h.toFixed(1)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+        <path d="${d}" fill="none" stroke="#010404" stroke-width="16"/><path d="${d}" fill="none" stroke="#ffd43b" stroke-width="9"/></svg>
+        <strong>${t}</strong><span>${esc(imgs[k].descricao || "")}</span></button>`;
+  return `<h2>Imagem de 2008 e atual</h2><div class="sats">${fig("marco", "Marco de 22/07/2008")}${fig("atual", "Atual")}</div>
+    <p class="dica">Landsat, pixel de 30 m, do catálogo do INPE. A imagem do marco só usa cenas até 22/07/2008. Clique para abrir no mapa. É evidência visual: as áreas vêm do PRODES.</p>`;
+}
+
+function renderImagens() {
+  const el = $("#blocoImagens");
+  if (!el) return;
+  el.innerHTML = blocoImagens();
+  $$(".sat", el).forEach((b) => (b.onclick = () => {
+    mudarFundo(b.dataset.fundo);
+    const c = estado.dados.imagens.cantos;
+    aproximar([c[3], c[1]]);
+  }));
+}
+
 async function montarCamadasNoMapa(ajustar) {
   await mapaPronto;
   for (const ids of Object.values(estado.camadasMapa)) for (const id of ids) if (mapa.getLayer(id)) mapa.removeLayer(id);
@@ -256,6 +327,8 @@ async function montarCamadasNoMapa(ajustar) {
     aproximar(b ? [[b[0], b[1]], [b[2], b[3]]] : limitesDe(estado.geojson));
   }
   renderLegenda();
+  await mudarFundo(estado.fundo);
+  renderImagens(); // o contorno das miniaturas depende das camadas
 }
 
 /* Simbologia: o mapa e a legenda usam as mesmas regras. */
@@ -566,6 +639,8 @@ function renderResumo() {
 
   if (d.avisos?.length) h += `<ul class="avisos">${d.avisos.map((a) => `<li>${esc(typeof a === "string" ? a : a.texto || JSON.stringify(a))}</li>`).join("")}</ul>`;
 
+  h += `<div id="blocoImagens"></div>`;
+
   // Quadro de áreas
   h += `<h2>Quadro de áreas</h2><table><thead><tr><th>Item</th><th class="num">ha</th><th class="num">%</th></tr></thead><tbody>`;
   let grupo = null;
@@ -645,6 +720,7 @@ function renderResumo() {
 
   $("#abaResumo").innerHTML = h;
   $("#btnRecalcular").onclick = recalcular;
+  renderImagens();
 }
 
 async function recalcular() {
@@ -1018,6 +1094,8 @@ function renderArquivos() {
     ${a.sicar.map((f) => link(`sicar/${f}`, f, "shapefile")).join("") || '<p class="vazio">Nenhum.</p>'}
     <h2>As mesmas feições em KML</h2>
     ${a.kml.map((f) => link(`kml/${f}`, f, "KML")).join("") || '<p class="vazio">Nenhum.</p>'}
+    ${a.imagens?.length ? `<h2>Imagens Landsat de 2008 e atual</h2><p class="dica">GeoTIFF de 30 m, para abrir no QGIS.</p>
+    ${a.imagens.map((f) => link(`imagens/${f}`, f, "GeoTIFF")).join("")}` : ""}
     <h2>Só para conferência</h2>
     ${a.conferencia.map((f) => link(`conferencia/${f}`, f, "shapefile")).join("") || '<p class="vazio">Nenhum.</p>'}
   </div>`;

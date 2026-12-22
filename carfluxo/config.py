@@ -32,6 +32,7 @@ ENDPOINTS = {
         "https://pamgia.ibama.gov.br/server/rest/services/01_Publicacoes_Bases/"
         "adm_embargos_ibama_a/MapServer/0/query"
     ),
+    "inpe_stac": "https://data.inpe.br/bdc/stac/v1/search",
     "copernicus_dem": "https://copernicus-dem-30m.s3.amazonaws.com",
 }
 
@@ -42,5 +43,6 @@ VALIDADE_CACHE = {
     "prodes": 90,
     "restricoes": 30,
     "relevo": 3650,
+    "imagens": 30,
     "padrao": 30,
 }

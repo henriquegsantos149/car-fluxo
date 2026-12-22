@@ -13,7 +13,7 @@ from shapely.geometry.base import BaseGeometry
 
 from . import __version__, geo
 from .entrada import Entrada
-from .fontes import RegistroFonte, ibge, prodes, relevo, restricoes, sicar
+from .fontes import RegistroFonte, ibge, imagens, prodes, relevo, restricoes, sicar
 from .motor import app as m_app
 from .motor import cobertura as m_cob
 from .motor import hidro as m_hidro
@@ -32,6 +32,7 @@ class Resultado:
     parametros: dict
     camadas: dict[str, Camada] = field(default_factory=dict)
     dados: dict = field(default_factory=dict)
+    imagens: dict[str, bytes] = field(default_factory=dict)  # Landsat do marco e atual, gravadas em imagens/
 
 
 def _nada(msg: str, frac: float) -> None:  # progresso padrão
@@ -50,7 +51,7 @@ def gerar(entrada: Entrada, parametros: dict | None = None, progresso: Progresso
     avisos = list(entrada.avisos)
 
     progresso("Identificando município, bioma e Amazônia Legal", 0.05)
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=7) as ex:
         f_bio = ex.submit(ibge.biomas, imovel)
         f_amz = ex.submit(ibge.amazonia_legal, imovel)
         f_mun = ex.submit(ibge.municipios, imovel)
@@ -58,6 +59,7 @@ def gerar(entrada: Entrada, parametros: dict | None = None, progresso: Progresso
         f_hid = ex.submit(ibge.hidrografia, area_busca)
         f_inf = ex.submit(ibge.infraestrutura, imovel)
         f_emb = ex.submit(restricoes.embargos_ibama, imovel)
+        f_img = ex.submit(imagens.consultar, imovel)
 
         biomas, r = f_bio.result()
         fontes.append(r)
@@ -107,6 +109,10 @@ def gerar(entrada: Entrada, parametros: dict | None = None, progresso: Progresso
             viz = []
             fontes.append(sicar.registro("nao_consultada", obs="UF não identificada"))
         mf_ha, mf_obs = f_mf.result() if f_mf else (None, "município não identificado")
+        progresso("Montando as imagens de satélite de 2008 e atual (INPE)", 0.58)
+        img = f_img.result()
+        fontes.append(img.registro)
+        res.imagens = img.arquivos
 
     # módulo fiscal: no código do CAR, vem do próprio imóvel
     if attrs.get("modulos_fiscais") and attrs.get("area_declarada_ha"):
@@ -186,6 +192,7 @@ def gerar(entrada: Entrada, parametros: dict | None = None, progresso: Progresso
             "declividade_max_graus": _r(rel.decl_max),
             "pct_area_acima_25_graus": rel.pct_area_acima_25,
         },
+        "imagens": img.dados,
         "cobertura_classificada": cob.classificada,
         "app": {
             "por_tipo_ha": {m_app.TITULO_APP[k]: round(geo.area_ha(g), 4) for k, g in rapp.por_tipo.items()},

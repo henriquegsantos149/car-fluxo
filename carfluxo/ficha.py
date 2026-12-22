@@ -11,6 +11,7 @@ from shapely.geometry import LineString, Point
 from shapely.geometry.base import BaseGeometry
 
 from . import geo
+from .fontes.imagens import descrever, para_mercator
 from .pendencias import ORDEM_ETAPAS
 
 ORDEM_MAPA = [
@@ -135,6 +136,40 @@ def _svg(res, largura=720, altura=520) -> str:
     return "".join(out) + f'<div class="legenda">{"".join(leg)}</div>'
 
 
+LEITURA_FALSA = ("Na falsa cor, vegetação densa fica verde, pasto seco e solo exposto ficam rosados e água fica escura. "
+                 "Preto em encosta é sombra do relevo; branco é ponto sem imagem limpa.")
+
+
+def _imagens(res) -> str:
+    """2008 e hoje lado a lado, em cor natural e falsa cor, com o perímetro por cima."""
+    im = res.dados.get("imagens")
+    if not im:
+        return ""
+    noroeste, _, sudeste, _ = (para_mercator(Point(c)) for c in im["cantos"])
+    larg, alt = sudeste.x - noroeste.x, noroeste.y - sudeste.y
+    contorno = " ".join(
+        "M" + " L".join(f"{(x - noroeste.x) / larg * 1000:.1f},{(noroeste.y - y) / larg * 1000:.1f}" for x, y in anel.coords) + " Z"
+        for p in geo.poligonos(para_mercator(res.entrada.geom)) for anel in [p.exterior, *p.interiors])
+    figs = []
+    for realce, rotulo in (("natural", "cor natural"), ("falsa", "falsa cor")):
+        for chave, quando in (("marco", "Marco de 22/07/2008"), ("atual", "Atual")):
+            dado = res.imagens.get(im[chave]["arquivos"][realce]) if chave in im else None
+            if not dado:
+                figs.append(f"<figure><p class='obs'>{quando}: sem imagem aproveitável.</p></figure>")
+                continue
+            h = alt / larg * 1000
+            figs.append(
+                f"<figure><svg viewBox='0 0 1000 {h:.1f}' xmlns='http://www.w3.org/2000/svg' role='img' "
+                f"aria-label='{quando}, {rotulo}'><image width='1000' height='{h:.1f}' preserveAspectRatio='none' "
+                f"style='image-rendering:pixelated' href='data:image/png;base64,{base64.b64encode(dado).decode('ascii')}'/>"
+                f"<path d='{contorno}' fill='none' stroke='#010404' stroke-width='9'/>"
+                f"<path d='{contorno}' fill='none' stroke='#ffd43b' stroke-width='5'/></svg>"
+                f"<figcaption><b>{quando}</b>, {rotulo}<br>{e(descrever(im[chave]))}</figcaption></figure>")
+    return (f"<section><h2>Imagem de 2008 e atual</h2><div class='sats'>{''.join(figs)}</div>"
+            f"<p class='obs'>Landsat (USGS/NASA), catálogo do INPE, pixel de 30 m. A imagem do marco só usa cenas até "
+            f"22/07/2008. {LEITURA_FALSA} É evidência visual para o analista: as áreas deste documento vêm do PRODES.</p></section>")
+
+
 SIT = {"pendencia": ("Pendência", "p-bloq"), "atencao": ("Atenção", "p-imp"), "conforme": ("Conforme", "p-conf"),
        "nao_verificavel": ("Não verificável", "p-nv")}
 
@@ -236,6 +271,7 @@ def html_ficha(res) -> str:
 <tr><th>Relevo</th><td>{num(d['relevo'].get('altitude_min_m'), 0)} a {num(d['relevo'].get('altitude_max_m'), 0)} m;
  declividade máx. {num(d['relevo'].get('declividade_max_graus'), 0)}°</td></tr>
 </table></div></section>""")
+    blocos.append(_imagens(res))
 
     linhas = "".join(
         f"<tr class='g-{e(q['grupo']).replace(' ', '')}'><td>{e(q['item'])}</td><td class='n'>{num(q['area_ha'], 4)}</td>"
@@ -337,6 +373,9 @@ h3{font-size:13.5px;font-weight:700;margin:18px 0 6px}.sub{color:#4C5553;margin:
 .kpis .forte{background:#010404;border-color:#010404;color:#E6E8E6}.kpis .forte span{color:#AEB6B4}
 .duas{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
 svg.mapa{width:100%;height:auto;border:1px solid #E1E4E2;border-radius:18px 4px 18px 4px}
+.sats{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.sats figure{margin:0;page-break-inside:avoid}.sats svg{width:100%;height:auto;display:block;border:1px solid #E1E4E2}
+.sats figcaption{font-size:11.5px;margin-top:5px;color:#4C5553}.sats figcaption b{color:#010404}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:11.5px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:4px 1px 4px 1px;margin-right:5px;vertical-align:-1px;
  box-shadow:inset 0 0 0 1px rgba(1,4,4,.25)}

@@ -63,6 +63,7 @@ Cada geração grava uma pasta em `dados/processos/<id>/` e um pacote `car_fluxo
 | `sicar/NN_<feicao>.zip` | Um shapefile por feição do Módulo de Cadastro. Importe cada um na feição de mesmo nome, na ordem dos números. |
 | `kml/NN_<feicao>.kml` | As mesmas feições em KML (o módulo web aceita KML ou SHP). |
 | `conferencia/conf_*.zip` | APP calculada, recomposição, sobreposições, desmatamento PRODES. Só para revisão: o SICAR gera a APP sozinho a partir das feições de água. |
+| `imagens/landsat_*.tif` | Landsat de 2008 (só cenas até 22/07/2008) e atual, em cor natural e falsa cor, 30 m. Abrem no QGIS. |
 | `revisao.gpkg` | Todas as camadas num GeoPackage para o QGIS. |
 | `ficha.html` | Ficha para imprimir ou salvar em PDF: mapa, quadro de áreas, ficha por aba, lista do analista e validação com o SICAR. |
 | `resultado.json` | Números, fontes consultadas (com data), pendências, pré-análise e análise em formato de máquina. |
@@ -81,6 +82,7 @@ Cada geração grava uma pasta em `dados/processos/<id>/` e um pacote `car_fluxo
 
 ## Limites conhecidos
 
+- **Imagem de 2008**: Landsat, pixel de 30 m. Mostra lavoura, pasto e mata, mas não resolve faixa estreita de APP nem imóvel muito pequeno. É evidência visual para o analista e não entra no cálculo de áreas.
 - **Estados com sistema próprio** (BA, ES, MS, SP, TO): o pacote serve de base, mas o cadastro é feito no sistema estadual e os nomes das camadas mudam.
 - **Aceite dos shapefiles no SICAR não testado**: os arquivos seguem o padrão documentado (SIRGAS 2000, uma feição por arquivo, geometria válida), mas não foram importados num módulo real.
 - **PRODES** mapeia o desmatamento antigo da Amazônia em polígonos grandes que engolem matas ciliares estreitas, e não registra regeneração. A cobertura do solo precisa ser conferida na imagem (a pendência "Conferir a cobertura do solo" diz como).

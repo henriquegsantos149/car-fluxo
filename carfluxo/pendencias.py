@@ -8,6 +8,8 @@ Cada item diz em que etapa do Módulo de Cadastro ele entra.
 """
 from __future__ import annotations
 
+from .fontes.imagens import descrever
+
 UF_SISTEMA_PROPRIO = {
     "BA": "SEIA/CEFIR (Inema)",
     "ES": "SICAR-ES (Idaf)",
@@ -21,6 +23,15 @@ ORDEM_ETAPAS = ["Cadastrante", "Imóvel", "Domínio", "Documentação", "Geo", "
 def _ha(v) -> str:
     v = v or 0
     return f"{v:,.2f} ha".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _passo_2008(d: dict) -> str:
+    img = (d.get("imagens") or {}).get("marco")
+    if not img:
+        return "Confira a situação de julho de 2008 na imagem histórica: o que estava aberto naquela data é consolidado."
+    return (f"Abra a imagem de 2008 no mapa ou na ficha: {descrever(img)}. O que já estava aberto em 22/07/2008 é "
+            "consolidado. O pixel tem 30 m: para faixa estreita ou área pequena, busque também imagem de alta resolução "
+            "da época (Google Earth histórico).")
 
 
 def montar(res) -> list[dict]:
@@ -316,7 +327,7 @@ def montar(res) -> list[dict]:
             [("Compare a camada de remanescente com a imagem atual: capoeira regenerada aparece como consolidada e "
              "deve virar remanescente."),
              "Plantio de eucalipto ou pinus é uso consolidado, não vegetação nativa.",
-             "Confira a situação de julho de 2008 na imagem histórica: o que estava aberto naquela data é consolidado.",
+             _passo_2008(d),
              "Área sem uso há mais de 5 anos não é pousio; área em descanso até 5 anos pode ser declarada como 'Área de Pousio'."],
             "Lei 12.651/2012, art. 3º, IV e XXIV; Decreto 7.830/2012, art. 2º, XI", "remanescente")
         if (C.get("antropizada_pos_2008") and C["antropizada_pos_2008"].area_ha > 0.01) or sob["prodes_pos_2008"]:

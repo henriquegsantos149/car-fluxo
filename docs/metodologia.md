@@ -42,6 +42,19 @@ Classes:
 
 Limites: o PRODES não registra regeneração (capoeira sobre área desmatada antes de 2008 aparece como consolidada) e tem área mínima mapeada; na Amazônia, o desmatamento antigo vem em polígonos grandes que engolem matas ciliares estreitas. A pendência "Conferir a cobertura do solo" pede a conferência na imagem. Pousio (art. 3º, XXIV) não é identificável por imagem anual e fica com o analista.
 
+### Imagem do marco e atual
+
+Fonte: Landsat 5, 7, 8 e 9 (USGS/NASA, Collection 2 nível 2) pelo catálogo STAC do INPE, pixel de 30 m.
+
+- **Marco**: cenas de 01/04/2007 a 22/07/2008. Nenhuma cena posterior entra, nem para preencher falha. **Atual**: Landsat 8 e 9 dos últimos 12 meses.
+- Cada pixel com nuvem, sombra, névoa, saturação ou falha é descartado, com um pixel de folga em volta.
+- A cena principal é a que melhor junta pixels válidos sobre o imóvel, proximidade da data e estação seca, quando pasto e mata se separam melhor. Os pesos são escolha técnica **(não confirmado)**.
+- Nuvem e as faixas sem dado do Landsat 7 são preenchidas pelas cenas seguintes. A ficha informa cada data usada e a parte do imóvel que ela cobre.
+- As duas imagens usam o mesmo realce. Falsa cor: infravermelho médio, infravermelho próximo e vermelho.
+- Cobertura abaixo de 30% do imóvel não gera imagem. Se o catálogo não responder, o pré-cadastro segue e a fonte aparece como indisponível.
+
+A imagem é evidência visual: não altera o cálculo de áreas, que vem do PRODES. Serve para achar o que o PRODES não registra, como mata que voltou depois de 2008.
+
 ## 4. Hidrografia (grupo APP e Uso Restrito)
 
 Fonte: Base Cartográfica Contínua do IBGE, 1:25.000 (BC25) onde há drenagem mapeada perto do imóvel, senão 1:250.000 (BC250, 2017).

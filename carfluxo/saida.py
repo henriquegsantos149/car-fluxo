@@ -128,12 +128,14 @@ def catalogo_camadas(res: Resultado) -> list[dict]:
 
 def exportar(res: Resultado, pasta: Path | None = None) -> Path:
     pasta = pasta or (PROCESSOS / res.id)
-    for sub in ("sicar", "kml", "conferencia"):
+    for sub in ("sicar", "kml", "conferencia", "imagens"):
         if (pasta / sub).exists():
             shutil.rmtree(pasta / sub)
         (pasta / sub).mkdir(parents=True, exist_ok=True)
 
-    arquivos = {"sicar": [], "kml": [], "conferencia": []}
+    arquivos = {"sicar": [], "kml": [], "conferencia": [], "imagens": sorted(n for n in res.imagens if n.endswith(".tif"))}
+    for nome, conteudo in res.imagens.items():
+        (pasta / "imagens" / nome).write_bytes(conteudo)
     gpkg = pasta / "revisao.gpkg"
     gpkg.unlink(missing_ok=True)
     for cam in res.camadas.values():
@@ -191,6 +193,8 @@ sicar/        um shapefile (.zip) por feição do Módulo de Cadastro do SICAR, 
 kml/          as mesmas feições em KML (o módulo web aceita KML ou SHP).
 conferencia/  camadas só para revisão (APP calculada, recomposição, sobreposições, desmatamento).
               Não importe no SICAR: o sistema calcula a APP a partir das feições de água.
+imagens/      Landsat de 2008 (só cenas até 22/07/2008) e atual, em cor natural e falsa cor, 30 m.
+              O .tif abre no QGIS no lugar certo. Evidência visual: não entra no cálculo de áreas.
 revisao.gpkg  todas as camadas para abrir no QGIS.
 ficha.html    ficha do cadastro, quadro de áreas e a lista do analista com o passo a passo.
 resultado.json números, fontes consultadas (com data) e pendências em formato de máquina.
