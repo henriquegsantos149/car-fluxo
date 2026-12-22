@@ -1,0 +1,39 @@
+[project]
+name = "car-fluxo"
+version = "0.1.0"
+description = "Pré-cadastro do CAR a partir do perímetro ou do código do imóvel, com a lista do que o analista precisa fazer."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
+    "shapely>=2.1",
+    "pyproj>=3.7",
+    "numpy>=2.0,<2.4",
+    "rasterio>=1.4",
+    "pyogrio>=0.10",
+    "scipy>=1.13",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+carfluxo = "carfluxo.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["carfluxo*", "api*"]
+
+[tool.setuptools.package-data]
+carfluxo = ["regras/*.yaml", "recursos/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120

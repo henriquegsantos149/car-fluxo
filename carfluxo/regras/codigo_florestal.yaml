@@ -1,0 +1,107 @@
+# Parâmetros do Código Florestal usados pelo CAR Fluxo.
+# Cada número tem a norma de onde veio. Mudou a norma, muda aqui: o código só lê.
+versao: "1.0.0"
+vigencia: "Lei 12.651/2012 com alterações até a Lei 14.595/2023; Decreto 7.830/2012; IN MMA 2/2014"
+
+app:
+  cursos_dagua:            # art. 4º, I (perenes e intermitentes; excluídos os efêmeros)
+    base_legal: "Lei 12.651/2012, art. 4º, I"
+    faixas:                # [largura máxima do curso em m, faixa de APP em m]
+      - {ate_m: 10, faixa_m: 30, feicao: curso_ate_10m}
+      - {ate_m: 50, faixa_m: 50, feicao: curso_10_50m}
+      - {ate_m: 200, faixa_m: 100, feicao: curso_50_200m}
+      - {ate_m: 600, faixa_m: 200, feicao: curso_200_600m}
+      - {ate_m: .inf, faixa_m: 500, feicao: curso_acima_600m}
+  lagos_naturais:          # art. 4º, II, a (zona rural) e §4º (dispensa abaixo de 1 ha)
+    base_legal: "Lei 12.651/2012, art. 4º, II, a, e §4º"
+    dispensa_abaixo_ha: 1
+    limite_ha: 20
+    faixa_ate_limite_m: 50
+    faixa_acima_limite_m: 100
+  reservatorios:           # art. 4º, III e §§1º e 4º; SICAR usa 30 m quando não há licença
+    base_legal: "Lei 12.651/2012, art. 4º, III, §§ 1º e 4º"
+    dispensa_abaixo_ha: 1
+    faixa_padrao_m: 30
+  nascentes:               # art. 4º, IV; STF ADC 42 e ADI 4903 (2018) estenderam às intermitentes
+    base_legal: "Lei 12.651/2012, art. 4º, IV; STF, ADI 4903 (nascentes intermitentes)"
+    raio_m: 50
+  veredas:
+    base_legal: "Lei 12.651/2012, art. 4º, XI"
+    faixa_m: 50
+  manguezal:
+    base_legal: "Lei 12.651/2012, art. 4º, VII"
+  restinga:
+    base_legal: "Lei 12.651/2012, art. 4º, VI (só quando fixadora de dunas ou estabilizadora de mangue)"
+  declividade_45:
+    base_legal: "Lei 12.651/2012, art. 4º, V"
+    graus: 45
+  altitude_1800:
+    base_legal: "Lei 12.651/2012, art. 4º, X"
+    metros: 1800
+  topo_morro:
+    base_legal: "Lei 12.651/2012, art. 4º, IX"
+    altura_minima_m: 100
+    inclinacao_media_graus: 25
+  borda_chapada:
+    base_legal: "Lei 12.651/2012, art. 4º, VIII"
+    faixa_m: 100
+
+uso_restrito:
+  declividade:
+    base_legal: "Lei 12.651/2012, art. 11"
+    de_graus: 25
+    ate_graus: 45
+  pantanal:
+    base_legal: "Lei 12.651/2012, art. 10"
+
+recomposicao_app:          # art. 61-A e Decreto 7.830/2012, art. 19 (área detida em 22/07/2008)
+  base_legal: "Lei 12.651/2012, art. 61-A; Decreto 7.830/2012, art. 19"
+  cursos_dagua:            # [até N módulos fiscais, faixa em m]
+    - {ate_mf: 1, faixa_m: 5}
+    - {ate_mf: 2, faixa_m: 8}
+    - {ate_mf: 4, faixa_m: 15}
+  cursos_4_10_mf_ate_10m_m: 20       # Decreto 7.830, art. 19, §4º, I
+  cursos_demais:                     # Decreto 7.830, art. 19, §4º, II: metade da largura, 30 a 100 m
+    fracao_largura: 0.5
+    minimo_m: 30
+    maximo_m: 100
+  nascentes_raio_m: 15
+  lagos:
+    - {ate_mf: 1, faixa_m: 5}
+    - {ate_mf: 2, faixa_m: 8}
+    - {ate_mf: 4, faixa_m: 15}
+    - {ate_mf: .inf, faixa_m: 30}
+  veredas:
+    - {ate_mf: 4, faixa_m: 30}
+    - {ate_mf: .inf, faixa_m: 50}
+  teto_61B:                # soma da recomposição de APP limitada à % da área do imóvel
+    base_legal: "Lei 12.651/2012, art. 61-B"
+    faixas:
+      - {ate_mf: 2, pct_imovel: 10}
+      - {ate_mf: 4, pct_imovel: 20}
+
+reserva_legal:
+  base_legal: "Lei 12.651/2012, art. 12"
+  amazonia_legal:
+    floresta: 80
+    cerrado: 35
+    campos_gerais: 20
+  demais_regioes: 20
+  computo_app: "Lei 12.651/2012, art. 15"
+  pequeno_imovel_2008: "Lei 12.651/2012, art. 67"
+  limite_mf_art67: 4
+  base_calculo: "área do imóvel menos servidão administrativa (IN MMA 2/2014, art. 43)"
+
+marco_temporal:
+  data: "2008-07-22"
+  base_legal: "Lei 12.651/2012, art. 3º, IV"
+
+servidao_estimada:         # faixa de domínio típica por lado do eixo, só para sugerir; confirmar no documento
+  rodovia_federal_m: 35
+  rodovia_estadual_m: 15
+  ferrovia_m: 15
+  linha_transmissao_m: 20
+  duto_m: 10
+
+limpeza:
+  min_feicao_m2: 100       # fragmentos menores que isso são ruído de recorte
